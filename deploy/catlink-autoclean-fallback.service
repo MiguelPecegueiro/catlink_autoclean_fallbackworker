@@ -1,0 +1,15 @@
+[Unit]
+Description=CatLink autoclean fallback worker
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/Projects/catlink_autoclean_fallbackworker
+EnvironmentFile=%h/Projects/catlink_autoclean_fallbackworker/.env
+ExecStart=%h/Projects/catlink_autoclean_fallbackworker/.venv/bin/python -m catlink_fallback
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=default.target
