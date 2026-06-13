@@ -181,21 +181,29 @@ def _has_run_after(wc_at: datetime, run_entries: list[dict]) -> bool:
     return any(_parse_log_datetime(entry) > wc_at for entry in run_entries)
 
 
-def _device_blocks_trigger(detail: dict, device: dict) -> tuple[bool, str]:
+def _is_abnormal_current_error(value: object) -> bool:
+    if value is None:
+        return False
+    text = str(value).strip()
+    if not text:
+        return False
+    return text.lower() not in {"normal", "normal operation"}
+
+
+def _device_blocks_trigger(detail: dict, _device: dict) -> tuple[bool, str]:
     work_status = str(detail.get("workStatus", "")).strip()
     if work_status == WORK_STATUS_RUNNING:
         return True, "device running"
     if work_status == WORK_STATUS_NEED_RESET:
         return True, "device need_reset"
 
-    error = (
-        detail.get("currentMessage")
-        or device.get("currentErrorMessage")
-        or detail.get("currentErrorMessage")
-        or ""
-    )
-    if error and str(error).strip().lower() != "device online":
-        return True, f"device error: {error}"
+    error_list = detail.get("deviceErrorList")
+    if isinstance(error_list, list) and error_list:
+        return True, f"device error: deviceErrorList={error_list}"
+
+    current_error = detail.get("currentError")
+    if _is_abnormal_current_error(current_error):
+        return True, f"device error: currentError={current_error}"
 
     return False, ""
 
